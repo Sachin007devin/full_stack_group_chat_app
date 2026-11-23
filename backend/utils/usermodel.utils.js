@@ -1,9 +1,11 @@
 const userModel = require('../models/user.model')
 const jwt = require('jsonwebtoken')
 const bcrypt = require('bcrypt')
+const { Op } = require('sequelize')
 
 const signInUser = async (data) => {
-    const { Username, Email, phone, password, countryPin } = data
+    try {
+         const { Username, Email, phone, password, countryPin } = data
 
     const isUserExist = await userModel.findOne({
         where: { Email: Email }
@@ -28,10 +30,16 @@ const signInUser = async (data) => {
     const token = jwt.sign({ id: user.id, Username, Email, phone }, process.env.SECRET_KEY)
     const responseData = { Username, Email, phone }
     return { token, responseData }
+
+    } catch (error) {
+        throw error
+    }
+   
 }
 
 const getUserLoggedIn = async (credentials) => {
-    const { emailOrPhone, password } = credentials
+    try {
+          const { emailOrPhone, password } = credentials
 
     const isUserExist = typeof emailOrPhone === 'string'
         ? await userModel.findOne({ where: { Email: emailOrPhone } })
@@ -58,9 +66,52 @@ const getUserLoggedIn = async (credentials) => {
     )
 
     return token
+    } catch (error) {
+        throw error
+    }
+  
 }
 
+const fetchUsersExceptId =  async(id)=>{
+    try {
+        if(!id){
+             const err = new Error('Some Internal Error')
+        err.statusCode = 400
+        err.error = 'please provide id to exclude in fetching!'
+        throw err
+        }
+
+        return await userModel.findAll({
+            where:{
+                id:{[Op.ne]:id}
+            },
+            attributes:['id','Username','Email']
+        })
+    } catch (error) {
+        throw error
+    }
+}
+
+const fetchUserById= async(id)=>{
+    try {
+        
+        const user = await userModel.findByPk(id)
+
+        if(!user){
+        const err = new Error(`User with current credentials didn't exist`)
+        err.statusCode = 400
+        err.error = 'Email/phone or Password is wrong'
+        throw err
+        }
+
+        return user
+    } catch (error) {
+        throw error
+    }
+}
 module.exports = {
     signInUser,
-    getUserLoggedIn
+    getUserLoggedIn,
+    fetchUsersExceptId,
+    fetchUserById
 }

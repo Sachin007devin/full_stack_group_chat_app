@@ -1,66 +1,70 @@
 // Mock Database for WhatsApp-style Contacts & Messages
-const chatData = {
-  1: {
-    id: 1,
-    name: "Neon Arcade Lounge",
-    avatar: "🎮",
-    status: "24 squad members online",
-    online: true,
-    unread: 2,
-    time: "11:52 PM",
-    preview: "Watch party starting now! Dropped synthwave stems.",
-    messages: [
-      { sender: "@sora", text: "bro who saw the latest cyberpunk tournament qualifiers??", time: "11:48 PM", incoming: true },
-      { sender: "@kal.wav", text: "Watch party starting now! Dropped the synthwave album stems in the audio channel. Turn bass up 🎛️", time: "11:50 PM", incoming: true },
-      { type: "voice", sender: "@sora", duration: "0:38", time: "11:51 PM", incoming: true },
-      { sender: "You", text: "omg that flick was unreal!! i'm hopping on discord voice in 5 mins after grabbing boba 🧋", time: "11:52 PM", incoming: false, status: "Delivered" }
-    ]
-  },
-  2: {
-    id: 2,
-    name: "Sora ⚡",
-    avatar: "🦊",
-    status: "Online",
-    online: true,
-    unread: 0,
-    time: "10:14 PM",
-    preview: "Let's run ranked matches tonight!",
-    messages: [
-      { sender: "Sora", text: "Yo, are we locking in for the raid tonight?", time: "10:10 PM", incoming: true },
-      { sender: "You", text: "Yeah absolutely, give me 20 minutes.", time: "10:14 PM", incoming: false, status: "Read" }
-    ]
-  },
-  3: {
-    id: 3,
-    name: "Chloe Vibes",
-    avatar: "🎧",
-    status: "Last seen 2 hours ago",
-    online: false,
-    unread: 1,
-    time: "Yesterday",
-    preview: "Check out this new reel edit ✨",
-    messages: [
-      { type: "photo", url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600", sender: "Chloe", time: "Yesterday", incoming: true },
-      { sender: "Chloe", text: "Check out this new spatial render I made!", time: "Yesterday", incoming: true }
-    ]
-  },
-  4: {
-    id: 4,
-    name: "Alex IRF",
-    avatar: "👾",
-    status: "Online",
-    online: true,
-    unread: 0,
-    time: "Monday",
-    preview: "Squad lobby code is 8080",
-    messages: [
-      { sender: "Alex", text: "Squad lobby code is 8080. Join up!", time: "Monday", incoming: true }
-    ]
-  }
-};
+// const chatData = {
+//   1: {
+//     id: 1,
+//     name: "Neon Arcade Lounge",
+//     avatar: "🎮",
+//     status: "24 squad members online",
+//     online: true,
+//     unread: 2,
+//     time: "11:52 PM",
+//     preview: "Watch party starting now! Dropped synthwave stems.",
+//     messages: [
+//       { sender: "@sora", text: "bro who saw the latest cyberpunk tournament qualifiers??", time: "11:48 PM", incoming: true },
+//       { sender: "@kal.wav", text: "Watch party starting now! Dropped the synthwave album stems in the audio channel. Turn bass up 🎛️", time: "11:50 PM", incoming: true },
+//       { type: "voice", sender: "@sora", duration: "0:38", time: "11:51 PM", incoming: true },
+//       { sender: "You", text: "omg that flick was unreal!! i'm hopping on discord voice in 5 mins after grabbing boba 🧋", time: "11:52 PM", incoming: false, status: "Delivered" }
+//     ]
+//   },
+//   2: {
+//     id: 2,
+//     name: "Sora ⚡",
+//     avatar: "🦊",
+//     status: "Online",
+//     online: true,
+//     unread: 0,
+//     time: "10:14 PM",
+//     preview: "Let's run ranked matches tonight!",
+//     messages: [
+//       { sender: "Sora", text: "Yo, are we locking in for the raid tonight?", time: "10:10 PM", incoming: true },
+//       { sender: "You", text: "Yeah absolutely, give me 20 minutes.", time: "10:14 PM", incoming: false, status: "Read" }
+//     ]
+//   },
+//   3: {
+//     id: 3,
+//     name: "Chloe Vibes",
+//     avatar: "🎧",
+//     status: "Last seen 2 hours ago",
+//     online: false,
+//     unread: 1,
+//     time: "Yesterday",
+//     preview: "Check out this new reel edit ✨",
+//     messages: [
+//       { type: "photo", url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600", sender: "Chloe", time: "Yesterday", incoming: true },
+//       { sender: "Chloe", text: "Check out this new spatial render I made!", time: "Yesterday", incoming: true }
+//     ]
+//   },
+//   4: {
+//     id: 4,
+//     name: "Alex IRF",
+//     avatar: "👾",
+//     status: "Online",
+//     online: true,
+//     unread: 0,
+//     time: "Monday",
+//     preview: "Squad lobby code is 8080",
+//     messages: [
+//       { sender: "Alex", text: "Squad lobby code is 8080. Join up!", time: "Monday", incoming: true }
+//     ]
+//   }
+// };
 
-let activeContactId = 1;
+document.addEventListener('DOMContentLoaded',async()=>fetchAndRenderLoginUserProfile())
+const API_BASE_URL = 'http://localhost:7777'
+let activeContactId = null;
 let currentFilter = 'all';
+let allContacts = [];
+let CurrentLoggedInUser = null
 
 // DOM Elements
 const contactsContainer = document.getElementById('contacts-container');
@@ -81,11 +85,52 @@ const mediaModal = document.getElementById('media-modal');
 const modalContent = document.getElementById('modal-content');
 const closeModal = document.getElementById('close-modal');
 
+//render loggedIn user profile
+async function fetchAndRenderLoginUserProfile() {
+  try {
+    
+    const {data} = await axios.get(`${API_BASE_URL}/api/messages/currentUserDetail`, {
+      headers: { 'Authorization': `${localStorage.getItem('token')}` }
+    })
+
+    const userProfileData = data.data
+    renderUserProfile(userProfileData)
+  } catch (error) {
+     window.alert(error)
+        throw Error(error)
+  }
+}
+
+function renderUserProfile(data){
+ const my_profile = document.querySelector(".my-profile")
+console.log(data.id,'userid')
+ if(my_profile){
+  my_profile.innerHTML=''
+CurrentLoggedInUser = data.id
+  const my_avatar = document.createElement('div')
+  my_avatar.classList.add('my-avatar')
+  my_avatar.textContent = data.avatar
+
+  const my_name = document.createElement('span')
+  my_name.classList.add('my-name')
+  my_name.textContent = data.name
+
+  const online_status = document.createElement('span')
+  online_status.classList.add('status-dot')
+  online_status.classList.add('online')
+
+  my_name.append(online_status)
+  my_profile.append(my_avatar)
+  my_profile.append(my_name)
+ 
+ }
+}
+
 // Render Contacts List
 function renderContacts(filter = 'all', searchQuery = '') {
   contactsContainer.innerHTML = '';
   
-  Object.values(chatData).forEach(contact => {
+  allContacts.map(contact => {
     // Apply Filter
     if (filter === 'online' && !contact.online) return;
     if (filter === 'unread' && contact.unread === 0) return;
@@ -122,7 +167,7 @@ function renderContacts(filter = 'all', searchQuery = '') {
 // Select Contact & Load Chat
 function selectContact(id) {
   activeContactId = id;
-  const contact = chatData[id];
+  const contact = allContacts.find(contact => contact.id == id);
   contact.unread = 0; // Clear unread count
 
   headerName.textContent = contact.name;
@@ -136,75 +181,87 @@ function selectContact(id) {
 }
 
 // Render Messages for Active Chat
-function renderMessages(searchQuery = '') {
-  chatMessagesContainer.innerHTML = '';
-  const contact = chatData[activeContactId];
+// async function renderMessages(searchQuery = '') {
+//  try {
+//   chatMessagesContainer.innerHTML = '';
+  
+//   const {data} = await axios.get(`${API_BASE_URL}/api/messages/${activeContactId}`,{headers: { 'Authorization': `${localStorage.getItem('token')}` }})
 
-  contact.messages.forEach(msg => {
-    if (searchQuery && msg.text && !msg.text.toLowerCase().includes(searchQuery.toLowerCase())) return;
+//   const messages = data.data.chronologicalMessages
 
-    const row = document.createElement('div');
-    row.className = `message-row ${msg.incoming ? 'incoming' : 'outgoing'}`;
+//   messages.forEach(msg => {
+//     if (searchQuery && msg.content && !msg.content.toLowerCase().includes(searchQuery.toLowerCase())) return;
 
-    let contentHTML = '';
+//     const row = document.createElement('div');
+//     console.log('senderid>>>>',msg.senderId)
+//     console.log('receiverid>>>>',activeContactId)
+//     const isIncomingMessage = msg.senderId === activeContactId
+//     row.className = `message-row ${isIncomingMessage ? 'incoming' : 'outgoing'}`;
 
-    if (msg.type === 'voice') {
-      contentHTML = `
-        <div class="chat-voice-player">
-          <button class="play-msg-btn">▶</button>
-          <div class="voice-bars">
-            <span class="active"></span><span class="active"></span><span class="active"></span>
-            <span></span><span class="active"></span><span></span><span class="active"></span>
-          </div>
-          <span style="font-size: 0.7rem; color: var(--text-muted);">${msg.duration}</span>
-        </div>
-      `;
-    } else if (msg.type === 'photo') {
-      contentHTML = `
-        <img src="${msg.url}" alt="Attachment" style="max-width: 240px; border-radius: 0.75rem; cursor: pointer;" onclick="openMediaModal('${msg.url}', 'photo')">
-      `;
-    } else {
-      contentHTML = `<p class="msg-text">${msg.text}</p>`;
-    }
+//     let contentHTML = '';
 
-    row.innerHTML = `
-      <div class="message-bubble">
-        ${msg.incoming && msg.sender ? `<span class="msg-sender">${msg.sender}</span>` : ''}
-        ${contentHTML}
-        <div class="msg-meta">
-          <span>${msg.time}</span>
-          ${!msg.incoming ? `<span class="ticks">✓✓</span>` : ''}
-        </div>
-      </div>
-    `;
+//     if (msg.type === 'voice') {
+//       contentHTML = `
+//         <div class="chat-voice-player">
+//           <button class="play-msg-btn">▶</button>
+//           <div class="voice-bars">
+//             <span class="active"></span><span class="active"></span><span class="active"></span>
+//             <span></span><span class="active"></span><span></span><span class="active"></span>
+//           </div>
+//           <span style="font-size: 0.7rem; color: var(--text-muted);">${msg.duration}</span>
+//         </div>
+//       `;
+//     } else if (msg.type === 'photo') {
+//       contentHTML = `
+//         <img src="${msg.url}" alt="Attachment" style="max-width: 240px; border-radius: 0.75rem; cursor: pointer;" onclick="openMediaModal('${msg.url}', 'photo')">
+//       `;
+//     } else {
+//       contentHTML = `<p class="msg-text">${msg.content}</p>`;
+//     }
 
-    chatMessagesContainer.appendChild(row);
-  });
+// const msgSender = document.getElementById('header-avatar')
+// console.log(msgSender)
 
-  chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
-}
+//     row.innerHTML = `
+//       <div class="message-bubble">
+//         ${isIncomingMessage && msg.sender ? `<span class="msg-sender">${msg.sender}</span>` : ''}
+//         ${contentHTML}
+//         <div class="msg-meta">
+//           <span>${msg.createdAt}</span>
+//           ${!isIncomingMessage ? `<span class="ticks">✓✓</span>` : ''}
+//         </div>
+//       </div>
+//     `;
+
+//     chatMessagesContainer.appendChild(row);
+//   });
+
+//   chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
+//  } catch (error) {
+  
+//  }
+  
+// }
 
 // Send New Message
-function sendMessage() {
-  const text = messageInput.value.trim();
+async function sendMessage() {
+  try {
+    const text = messageInput.value.trim();
+
+  // filhal sirf text messages k liye neable kiya hai app
   if (!text) return;
 
-  const contact = chatData[activeContactId];
-  const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+ const {data} = await axios.post(`${API_BASE_URL}/api/messages/send/${activeContactId}`,{content:text,messageType:'text',mediaUrl:null},{ headers: { 'Authorization': `${localStorage.getItem('token')}` }})
 
-  contact.messages.push({
-    sender: "You",
-    text: text,
-    time: timeStr,
-    incoming: false
-  });
-
-  contact.preview = text;
-  contact.time = timeStr;
+ const message = [data.data]
 
   messageInput.value = '';
-  renderMessages();
-  renderContacts(currentFilter, contactSearch.value);
+  renderFetchedMessages(message)
+await fetchAndRenderContacts()
+  } catch (error) {
+    
+  }
+  
 }
 
 sendBtn.onclick = sendMessage;
@@ -289,8 +346,7 @@ closeModal.onclick = () => { mediaModal.style.display = 'none'; };
 
 
 // fecthing messages
-
-const LOGGED_IN_USER_ID = 1; // Login ke baad token/localStorage se milega
+ 
 let oldestMessageId = null;
 let isLoadingMore = false;
 let hasMoreMessages = true;
@@ -301,7 +357,7 @@ async function loadInitialChat(receiverId) {
   hasMoreMessages = true;
   chatMessagesContainer.innerHTML = '';
 
-  const { data } = await axios.get(`/api/messages/${receiverId}?limit=10`, {
+  const { data } = await axios.get(`${API_BASE_URL}/api/messages/${receiverId}?limit=10`, {
     headers: { 'Authorization': `${localStorage.getItem('token')}` }
   });
 
@@ -320,7 +376,7 @@ chatMessagesContainer.addEventListener('scroll', async () => {
     isLoadingMore = true;
     const previousScrollHeight = chatMessagesContainer.scrollHeight;
 
-    const { data } = await axios.get(`/api/messages/${activeContactId}?limit=10&beforeId=${oldestMessageId}`, {
+    const { data } = await axios.get(`${API_BASE_URL}/api/messages/${activeContactId}?limit=10&beforeId=${oldestMessageId}`, {
       headers: { 'Authorization': `${localStorage.getItem('token')}` }
     });
 
@@ -339,9 +395,10 @@ chatMessagesContainer.addEventListener('scroll', async () => {
 // 3. Left/Right Alignment Logic
 function renderFetchedMessages(messages, prepend = false) {
   const fragment = document.createDocumentFragment();
-
+console.log(messages)
   messages.forEach(msg => {
-    const isOutgoing = msg.senderId === LOGGED_IN_USER_ID; // Right side agar sender == logged-in user
+    console.log('loggedinuser',CurrentLoggedInUser)
+    const isOutgoing = msg.senderId === CurrentLoggedInUser; // Right side agar sender == logged-in user
     const row = document.createElement('div');
     row.className = `message-row ${isOutgoing ? 'outgoing' : 'incoming'}`;
     row.innerHTML = `
@@ -363,8 +420,87 @@ function renderFetchedMessages(messages, prepend = false) {
   }
 }
 
+async function fetchAndRenderContacts() {
+  try {
+    const { data } = await axios.get(`${API_BASE_URL}/api/messages/contacts`, {
+      headers: { 'Authorization': `${localStorage.getItem('token')}` }
+    });
+
+    if (data.success) {
+      allContacts = data.data;
+      renderContactsList(allContacts);
+    }
+  } catch (error) {
+     window.alert(error)
+        throw Error(error)
+  }
+}
+
+function renderContactsList(contacts) {
+  contactsContainer.innerHTML = '';
+
+  if (contacts.length === 0) {
+    contactsContainer.innerHTML = `<p style="padding: 1.5rem; color: var(--text-muted); font-size: 0.85rem;">No contacts found.</p>`;
+    return;
+  }
+
+  contacts.forEach(contact => {
+    const formattedTime = contact.time 
+      ? new Date(contact.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) 
+      : '';
+
+    const item = document.createElement('div');
+    item.className = `contact-item ${contact.id === activeContactId ? 'active' : ''}`;
+    item.onclick = () => openUserChat(contact);
+
+    item.innerHTML = `
+      <div class="contact-avatar-wrap">
+        <div class="contact-avatar">${contact.avatar}</div>
+      </div>
+      <div class="contact-info">
+        <div class="contact-top-row">
+          <span class="contact-name">${contact.name}</span>
+          <span class="contact-time">${formattedTime}</span>
+        </div>
+        <div class="contact-bottom-row">
+          <span class="contact-preview">${contact.preview}</span>
+          ${contact.unread > 0 ? `<span class="unread-badge">${contact.unread}</span>` : ''}
+        </div>
+      </div>
+    `;
+    contactsContainer.appendChild(item);
+  });
+}
+
+function openUserChat(contact) {
+  activeContactId = contact.id;
+  contact.unread = 0; // Unread badge hatao
+
+  // Right side header update karo (Filhal simple status text)
+  headerName.textContent = contact.name;
+  headerAvatar.textContent = contact.avatar;
+  headerStatus.textContent = 'LoopChat Squad Member';
+
+  // Sidebar ko re-render karo taaki active highlight update ho
+  renderContactsList(allContacts);
+
+  // Aapka banaya hua function call karo jo messages fetch karega
+  loadInitialChat(contact.id);
+}
 
 
-// Initial Load
-renderContacts();
-renderMessages();
+contactSearch.oninput = (e) => {
+  const query = e.target.value.toLowerCase();
+  const filtered = allContacts.filter(c => 
+    c.name.toLowerCase().includes(query) || 
+    c.preview.toLowerCase().includes(query)
+  );
+  renderContactsList(filtered);
+};
+
+// // Initial Load
+// renderContacts();
+// renderMessages();
+
+// App start hote hi contacts load karein
+fetchAndRenderContacts();
