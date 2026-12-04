@@ -10,11 +10,11 @@ const sendMessage = async (req, res) => {
     const { receiverId } = req.params
     const { content, messageType = 'text', mediaUrl } = req.body;
 
-console.log( senderId,
-      parseInt(receiverId,10),
-      content,
-      messageType,
-      mediaUrl)
+    // console.log( senderId,
+    //       parseInt(receiverId,10),
+    //       content,
+    //       messageType,
+    //       mediaUrl)
 
     if (!receiverId || (!content && !mediaUrl)) {
       return errorResponse(res, {
@@ -32,6 +32,14 @@ console.log( senderId,
       mediaUrl
     });
 
+    const onlineClients = req.app.get('onlineClients')
+    const io = req.app.get('io')
+
+    const receiverSocketId = onlineClients.get(parseInt(receiverId,10))
+
+    if(receiverSocketId){
+      io.to(receiverSocketId).emit('new_message',newMessage)
+    }
     return sendResponse(res, {
       statusCode: 201,
       message: 'message stored successfully',
@@ -106,7 +114,7 @@ const fetchCurrentUserDetail = async (req, res) => {
     const user = await fetchUserById(userId)
 
     const data = {
-      id:userId,
+      id: userId,
       name: user.Username || user.Email,
       avatar: user.Username ? user.Username.charAt(0).toUpperCase() : '👤',
     }

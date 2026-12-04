@@ -1,70 +1,9 @@
-// Mock Database for WhatsApp-style Contacts & Messages
-// const chatData = {
-//   1: {
-//     id: 1,
-//     name: "Neon Arcade Lounge",
-//     avatar: "🎮",
-//     status: "24 squad members online",
-//     online: true,
-//     unread: 2,
-//     time: "11:52 PM",
-//     preview: "Watch party starting now! Dropped synthwave stems.",
-//     messages: [
-//       { sender: "@sora", text: "bro who saw the latest cyberpunk tournament qualifiers??", time: "11:48 PM", incoming: true },
-//       { sender: "@kal.wav", text: "Watch party starting now! Dropped the synthwave album stems in the audio channel. Turn bass up 🎛️", time: "11:50 PM", incoming: true },
-//       { type: "voice", sender: "@sora", duration: "0:38", time: "11:51 PM", incoming: true },
-//       { sender: "You", text: "omg that flick was unreal!! i'm hopping on discord voice in 5 mins after grabbing boba 🧋", time: "11:52 PM", incoming: false, status: "Delivered" }
-//     ]
-//   },
-//   2: {
-//     id: 2,
-//     name: "Sora ⚡",
-//     avatar: "🦊",
-//     status: "Online",
-//     online: true,
-//     unread: 0,
-//     time: "10:14 PM",
-//     preview: "Let's run ranked matches tonight!",
-//     messages: [
-//       { sender: "Sora", text: "Yo, are we locking in for the raid tonight?", time: "10:10 PM", incoming: true },
-//       { sender: "You", text: "Yeah absolutely, give me 20 minutes.", time: "10:14 PM", incoming: false, status: "Read" }
-//     ]
-//   },
-//   3: {
-//     id: 3,
-//     name: "Chloe Vibes",
-//     avatar: "🎧",
-//     status: "Last seen 2 hours ago",
-//     online: false,
-//     unread: 1,
-//     time: "Yesterday",
-//     preview: "Check out this new reel edit ✨",
-//     messages: [
-//       { type: "photo", url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600", sender: "Chloe", time: "Yesterday", incoming: true },
-//       { sender: "Chloe", text: "Check out this new spatial render I made!", time: "Yesterday", incoming: true }
-//     ]
-//   },
-//   4: {
-//     id: 4,
-//     name: "Alex IRF",
-//     avatar: "👾",
-//     status: "Online",
-//     online: true,
-//     unread: 0,
-//     time: "Monday",
-//     preview: "Squad lobby code is 8080",
-//     messages: [
-//       { sender: "Alex", text: "Squad lobby code is 8080. Join up!", time: "Monday", incoming: true }
-//     ]
-//   }
-// };
-
-document.addEventListener('DOMContentLoaded',async()=>fetchAndRenderLoginUserProfile())
-const API_BASE_URL = 'http://localhost:7777'
+const API_BASE_URL = 'http://localhost:7777';
 let activeContactId = null;
 let currentFilter = 'all';
 let allContacts = [];
-let CurrentLoggedInUser = null
+let CurrentLoggedInUser = null;
+let onlineUserIds = [];
 
 // DOM Elements
 const contactsContainer = document.getElementById('contacts-container');
@@ -85,246 +24,116 @@ const mediaModal = document.getElementById('media-modal');
 const modalContent = document.getElementById('modal-content');
 const closeModal = document.getElementById('close-modal');
 
-//render loggedIn user profile
+// 1. Render Logged-In User Profile
 async function fetchAndRenderLoginUserProfile() {
   try {
-    
-    const {data} = await axios.get(`${API_BASE_URL}/api/messages/currentUserDetail`, {
+    const { data } = await axios.get(`${API_BASE_URL}/api/messages/currentUserDetail`, {
       headers: { 'Authorization': `${localStorage.getItem('token')}` }
-    })
+    });
 
-    const userProfileData = data.data
-    renderUserProfile(userProfileData)
+    const userProfileData = data.data;
+    renderUserProfile(userProfileData);
   } catch (error) {
-     window.alert(error)
-        throw Error(error)
+    console.error('Error fetching profile:', error);
   }
 }
 
-function renderUserProfile(data){
- const my_profile = document.querySelector(".my-profile")
-console.log(data.id,'userid')
- if(my_profile){
-  my_profile.innerHTML=''
-CurrentLoggedInUser = data.id
-  const my_avatar = document.createElement('div')
-  my_avatar.classList.add('my-avatar')
-  my_avatar.textContent = data.avatar
+function renderUserProfile(data) {
+  const my_profile = document.querySelector(".my-profile");
+  if (my_profile) {
+    my_profile.innerHTML = '';
+    CurrentLoggedInUser = data.id;
 
-  const my_name = document.createElement('span')
-  my_name.classList.add('my-name')
-  my_name.textContent = data.name
+    const my_avatar = document.createElement('div');
+    my_avatar.classList.add('my-avatar');
+    my_avatar.textContent = data.avatar;
 
-  const online_status = document.createElement('span')
-  online_status.classList.add('status-dot')
-  online_status.classList.add('online')
+    const my_name = document.createElement('span');
+    my_name.classList.add('my-name');
+    my_name.textContent = data.name;
 
-  my_name.append(online_status)
-  my_profile.append(my_avatar)
-  my_profile.append(my_name)
- 
- }
+    const online_status = document.createElement('span');
+    online_status.classList.add('status-dot', 'online');
+
+    my_name.append(online_status);
+    my_profile.append(my_avatar);
+    my_profile.append(my_name);
+  }
 }
 
-// Render Contacts List
-function renderContacts(filter = 'all', searchQuery = '') {
-  contactsContainer.innerHTML = '';
-  
-  allContacts.map(contact => {
-    // Apply Filter
-    if (filter === 'online' && !contact.online) return;
-    if (filter === 'unread' && contact.unread === 0) return;
-
-    // Apply Search
-    if (searchQuery && !contact.name.toLowerCase().includes(searchQuery.toLowerCase()) && !contact.preview.toLowerCase().includes(searchQuery.toLowerCase())) {
-      return;
-    }
-
-    const item = document.createElement('div');
-    item.className = `contact-item ${contact.id === activeContactId ? 'active' : ''}`;
-    item.onclick = () => selectContact(contact.id);
-
-    item.innerHTML = `
-      <div class="contact-avatar-wrap">
-        <div class="contact-avatar">${contact.avatar}</div>
-        ${contact.online ? '<span class="online-indicator"></span>' : ''}
-      </div>
-      <div class="contact-info">
-        <div class="contact-top-row">
-          <span class="contact-name">${contact.name}</span>
-          <span class="contact-time">${contact.time}</span>
-        </div>
-        <div class="contact-bottom-row">
-          <span class="contact-preview">${contact.preview}</span>
-          ${contact.unread > 0 ? `<span class="unread-badge">${contact.unread}</span>` : ''}
-        </div>
-      </div>
-    `;
-    contactsContainer.appendChild(item);
-  });
-}
-
-// Select Contact & Load Chat
-function selectContact(id) {
-  activeContactId = id;
-  const contact = allContacts.find(contact => contact.id == id);
-  contact.unread = 0; // Clear unread count
-
-  headerName.textContent = contact.name;
-  headerAvatar.textContent = contact.avatar;
-  headerStatus.innerHTML = contact.online 
-    ? `<span class="green-dot"></span> Online` 
-    : contact.status;
-
-  renderContacts(currentFilter, contactSearch.value);
-  renderMessages();
-}
-
-// Render Messages for Active Chat
-// async function renderMessages(searchQuery = '') {
-//  try {
-//   chatMessagesContainer.innerHTML = '';
-  
-//   const {data} = await axios.get(`${API_BASE_URL}/api/messages/${activeContactId}`,{headers: { 'Authorization': `${localStorage.getItem('token')}` }})
-
-//   const messages = data.data.chronologicalMessages
-
-//   messages.forEach(msg => {
-//     if (searchQuery && msg.content && !msg.content.toLowerCase().includes(searchQuery.toLowerCase())) return;
-
-//     const row = document.createElement('div');
-//     console.log('senderid>>>>',msg.senderId)
-//     console.log('receiverid>>>>',activeContactId)
-//     const isIncomingMessage = msg.senderId === activeContactId
-//     row.className = `message-row ${isIncomingMessage ? 'incoming' : 'outgoing'}`;
-
-//     let contentHTML = '';
-
-//     if (msg.type === 'voice') {
-//       contentHTML = `
-//         <div class="chat-voice-player">
-//           <button class="play-msg-btn">▶</button>
-//           <div class="voice-bars">
-//             <span class="active"></span><span class="active"></span><span class="active"></span>
-//             <span></span><span class="active"></span><span></span><span class="active"></span>
-//           </div>
-//           <span style="font-size: 0.7rem; color: var(--text-muted);">${msg.duration}</span>
-//         </div>
-//       `;
-//     } else if (msg.type === 'photo') {
-//       contentHTML = `
-//         <img src="${msg.url}" alt="Attachment" style="max-width: 240px; border-radius: 0.75rem; cursor: pointer;" onclick="openMediaModal('${msg.url}', 'photo')">
-//       `;
-//     } else {
-//       contentHTML = `<p class="msg-text">${msg.content}</p>`;
-//     }
-
-// const msgSender = document.getElementById('header-avatar')
-// console.log(msgSender)
-
-//     row.innerHTML = `
-//       <div class="message-bubble">
-//         ${isIncomingMessage && msg.sender ? `<span class="msg-sender">${msg.sender}</span>` : ''}
-//         ${contentHTML}
-//         <div class="msg-meta">
-//           <span>${msg.createdAt}</span>
-//           ${!isIncomingMessage ? `<span class="ticks">✓✓</span>` : ''}
-//         </div>
-//       </div>
-//     `;
-
-//     chatMessagesContainer.appendChild(row);
-//   });
-
-//   chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
-//  } catch (error) {
-  
-//  }
-  
-// }
-
-// Send New Message
+// 2. Send New Message
 async function sendMessage() {
   try {
     const text = messageInput.value.trim();
+    if (!text || !activeContactId) return;
 
-  // filhal sirf text messages k liye neable kiya hai app
-  if (!text) return;
+    const { data } = await axios.post(
+      `${API_BASE_URL}/api/messages/send/${activeContactId}`,
+      { content: text, messageType: 'text', mediaUrl: null },
+      { headers: { 'Authorization': `${localStorage.getItem('token')}` } }
+    );
 
- const {data} = await axios.post(`${API_BASE_URL}/api/messages/send/${activeContactId}`,{content:text,messageType:'text',mediaUrl:null},{ headers: { 'Authorization': `${localStorage.getItem('token')}` }})
-
- const message = [data.data]
-
-  messageInput.value = '';
-  renderFetchedMessages(message)
-await fetchAndRenderContacts()
+    const message = [data.data];
+    messageInput.value = '';
+    renderFetchedMessages(message, false);
+    chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
+    await fetchAndRenderContacts();
   } catch (error) {
-    
+    console.error('Error sending message:', error);
   }
-  
 }
 
 sendBtn.onclick = sendMessage;
 messageInput.onkeydown = (e) => { if (e.key === 'Enter') sendMessage(); };
 
-// Filter Chips event listeners
+// 3. Filter Chips & Sidebar Search (Fixed)
 document.querySelectorAll('.filter-chips .chip').forEach(chip => {
   chip.onclick = () => {
     document.querySelector('.filter-chips .chip.active').classList.remove('active');
     chip.classList.add('active');
     currentFilter = chip.getAttribute('data-filter');
-    renderContacts(currentFilter, contactSearch.value);
+    applyContactFilters();
   };
 });
 
-// Search Contacts
-contactSearch.oninput = (e) => {
-  renderContacts(currentFilter, e.target.value);
+contactSearch.oninput = () => {
+  applyContactFilters();
 };
 
-// Search Inside Chat
+function applyContactFilters() {
+  const query = contactSearch.value.toLowerCase();
+  const filtered = allContacts.filter(c => {
+    const isOnline = onlineUserIds.includes(c.id);
+    if (currentFilter === 'online' && !isOnline) return false;
+    if (currentFilter === 'unread' && c.unread === 0) return false;
+
+    return (
+      c.name.toLowerCase().includes(query) ||
+      c.preview.toLowerCase().includes(query)
+    );
+  });
+  renderContactsList(filtered);
+}
+
+// 4. Search Inside Active Chat (Fixed)
 chatSearch.oninput = (e) => {
-  renderMessages(e.target.value);
+  const query = e.target.value.toLowerCase();
+  document.querySelectorAll('#chat-messages-container .message-row').forEach(row => {
+    const msgText = row.querySelector('.msg-text')?.textContent.toLowerCase() || '';
+    row.style.display = msgText.includes(query) ? 'flex' : 'none';
+  });
 };
 
-// Attachment Menu Toggle
+// 5. Attachment Menu & Mic UI Controls
 attachToggle.onclick = () => {
   attachmentMenu.style.display = attachmentMenu.style.display === 'flex' ? 'none' : 'flex';
 };
 
-// Send Mock Attachments
-function sendAttachment(type) {
-  attachmentMenu.style.display = 'none';
-  const contact = chatData[activeContactId];
-  const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-  if (type === 'photo') {
-    contact.messages.push({
-      type: 'photo',
-      url: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600',
-      time: timeStr,
-      incoming: false
-    });
-    contact.preview = '📷 Photo attachment';
-  } else if (type === 'audio') {
-    contact.messages.push({
-      type: 'voice',
-      duration: '0:19',
-      time: timeStr,
-      incoming: false
-    });
-    contact.preview = '🎵 Voice note (0:19)';
-  }
-
-  renderMessages();
-}
-
-// Voice Note Simulation
 micBtn.onclick = () => {
   recordingBanner.style.display = 'flex';
   let secs = 0;
   const timer = document.getElementById('rec-timer');
-  
+
   window.recInterval = setInterval(() => {
     secs++;
     timer.textContent = `0:${secs < 10 ? '0' : ''}${secs}`;
@@ -336,22 +145,18 @@ cancelRec.onclick = () => {
   recordingBanner.style.display = 'none';
 };
 
-// Lightbox Modal Functions
-function openMediaModal(url, type) {
+function openMediaModal(url) {
   modalContent.innerHTML = `<img src="${url}" alt="Fullscreen preview">`;
   mediaModal.style.display = 'flex';
 }
 
 closeModal.onclick = () => { mediaModal.style.display = 'none'; };
 
-
-// fecthing messages
- 
+// 6. Fetching Messages & Infinite Scroll
 let oldestMessageId = null;
 let isLoadingMore = false;
 let hasMoreMessages = true;
 
-// 1. Load Initial Chat
 async function loadInitialChat(receiverId) {
   oldestMessageId = null;
   hasMoreMessages = true;
@@ -370,7 +175,6 @@ async function loadInitialChat(receiverId) {
   }
 }
 
-// 2. Infinite Scroll Up
 chatMessagesContainer.addEventListener('scroll', async () => {
   if (chatMessagesContainer.scrollTop === 0 && !isLoadingMore && hasMoreMessages) {
     isLoadingMore = true;
@@ -392,18 +196,27 @@ chatMessagesContainer.addEventListener('scroll', async () => {
   }
 });
 
-// 3. Left/Right Alignment Logic
+// 7. Render Messages (Left/Right Alignment + Media Support)
 function renderFetchedMessages(messages, prepend = false) {
   const fragment = document.createDocumentFragment();
-console.log(messages)
+
   messages.forEach(msg => {
-    console.log('loggedinuser',CurrentLoggedInUser)
-    const isOutgoing = msg.senderId === CurrentLoggedInUser; // Right side agar sender == logged-in user
+    const isOutgoing = msg.senderId === CurrentLoggedInUser;
     const row = document.createElement('div');
     row.className = `message-row ${isOutgoing ? 'outgoing' : 'incoming'}`;
+
+    let contentHTML = '';
+    if (msg.messageType === 'photo' && msg.mediaUrl) {
+      contentHTML = `<img src="${msg.mediaUrl}" alt="Attachment" style="max-width: 240px; border-radius: 0.75rem; cursor: pointer;" onclick="openMediaModal('${msg.mediaUrl}')">`;
+    } else if (msg.messageType === 'audio' && msg.mediaUrl) {
+      contentHTML = `<audio controls src="${msg.mediaUrl}" style="max-width: 220px;"></audio>`;
+    } else {
+      contentHTML = `<p class="msg-text">${msg.content || ''}</p>`;
+    }
+
     row.innerHTML = `
       <div class="message-bubble">
-        <p class="msg-text">${msg.content}</p>
+        ${contentHTML}
         <div class="msg-meta">
           <span>${new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
           ${isOutgoing ? `<span class="ticks">${msg.isRead ? '✓✓' : '✓'}</span>` : ''}
@@ -420,6 +233,7 @@ console.log(messages)
   }
 }
 
+// 8. Fetch & Render Contacts with Online Status
 async function fetchAndRenderContacts() {
   try {
     const { data } = await axios.get(`${API_BASE_URL}/api/messages/contacts`, {
@@ -428,11 +242,10 @@ async function fetchAndRenderContacts() {
 
     if (data.success) {
       allContacts = data.data;
-      renderContactsList(allContacts);
+      applyContactFilters();
     }
   } catch (error) {
-     window.alert(error)
-        throw Error(error)
+    console.error('Error fetching contacts:', error);
   }
 }
 
@@ -445,8 +258,9 @@ function renderContactsList(contacts) {
   }
 
   contacts.forEach(contact => {
-    const formattedTime = contact.time 
-      ? new Date(contact.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) 
+    const isOnline = onlineUserIds.includes(contact.id);
+    const formattedTime = contact.time
+      ? new Date(contact.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       : '';
 
     const item = document.createElement('div');
@@ -456,6 +270,7 @@ function renderContactsList(contacts) {
     item.innerHTML = `
       <div class="contact-avatar-wrap">
         <div class="contact-avatar">${contact.avatar}</div>
+        ${isOnline ? '<span class="online-indicator"></span>' : ''}
       </div>
       <div class="contact-info">
         <div class="contact-top-row">
@@ -474,33 +289,104 @@ function renderContactsList(contacts) {
 
 function openUserChat(contact) {
   activeContactId = contact.id;
-  contact.unread = 0; // Unread badge hatao
+  contact.unread = 0;
 
-  // Right side header update karo (Filhal simple status text)
+  const isOnline = onlineUserIds.includes(contact.id);
   headerName.textContent = contact.name;
   headerAvatar.textContent = contact.avatar;
-  headerStatus.textContent = 'LoopChat Squad Member';
+  headerStatus.innerHTML = isOnline
+    ? `<span class="green-dot"></span> Online`
+    : 'Offline';
 
-  // Sidebar ko re-render karo taaki active highlight update ho
-  renderContactsList(allContacts);
-
-  // Aapka banaya hua function call karo jo messages fetch karega
+  applyContactFilters();
   loadInitialChat(contact.id);
 }
 
+// 9. Native WebSocket Connection (Same Handshake as Before)
+let socket = null;
+let typingTimeout = null;
 
-contactSearch.oninput = (e) => {
-  const query = e.target.value.toLowerCase();
-  const filtered = allContacts.filter(c => 
-    c.name.toLowerCase().includes(query) || 
-    c.preview.toLowerCase().includes(query)
-  );
-  renderContactsList(filtered);
-};
+function connectSocketIO() {
+  try {
+    
+  
+  const token = localStorage.getItem('token');
+  if (!token) return;
 
-// // Initial Load
-// renderContacts();
-// renderMessages();
+  socket = io(API_BASE_URL, {
+    auth: { token }
+  });
 
-// App start hote hi contacts load karein
-fetchAndRenderContacts();
+  socket.on('connect', () => {
+    console.log('Connected to Socket.io Server ⚡ | ID:', socket.id);
+  });
+
+  // 1. Incoming New Message
+  socket.on('new_message', async (newMessage) => {
+    try {
+       if (activeContactId && newMessage.senderId == activeContactId) {
+      renderFetchedMessages([newMessage], false);
+      chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
+    }
+
+    await fetchAndRenderContacts();
+    } catch (error) {
+      window.alert(error.message)
+     throw error(error)
+    }
+   
+  });
+
+  // 2. Online / Offline Users List
+  socket.on('online_users', (ids) => {
+    onlineUserIds = ids.map(id => parseInt(id, 10));
+    applyContactFilters();
+
+    if (activeContactId) {
+      const isOnline = onlineUserIds.includes(activeContactId);
+      headerStatus.innerHTML = isOnline
+        ? `<span class="green-dot"></span> Online`
+        : 'Offline';
+    }
+  });
+
+  // 3. Live Typing Indicator
+  socket.on('user_typing', ({ senderId }) => {
+    if (activeContactId && senderId == activeContactId) {
+      headerStatus.innerHTML = `<span style="color: var(--lime-accent);">typing...</span>`;
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(() => {
+        const isOnline = onlineUserIds.includes(activeContactId);
+        headerStatus.innerHTML = isOnline
+          ? `<span class="green-dot"></span> Online`
+          : 'Offline';
+      }, 1500);
+    }
+  });
+
+  socket.on('connect_error', (err) => {
+    console.error('Socket.io Connection Error:', err.message);
+  });
+
+  socket.on('disconnect', (reason) => {
+    console.log('Socket.io Disconnected:', reason);
+  });
+  } catch (error) {
+    window.alert(error.message)
+    throw error(error)
+  }
+}
+
+messageInput.addEventListener('input', () => {
+  if (socket && activeContactId) {
+    socket.emit('typing', { receiverId: activeContactId });
+  }
+});
+
+
+// 10. Clean App Startup
+document.addEventListener('DOMContentLoaded', async () => {
+  await fetchAndRenderLoginUserProfile();
+  await fetchAndRenderContacts();
+  connectSocketIO();
+});
