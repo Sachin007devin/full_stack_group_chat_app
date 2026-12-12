@@ -2,6 +2,7 @@ const { Op, where } = require('sequelize');
 const { messageModel } = require('../models');
 const { sendResponse, errorResponse } = require('../utils/responseHandlers');
 const { fetchUsersExceptId, fetchUserById } = require('../utils/usermodel.utils');
+const new_message = require('../socket_io/handlers/new_message');
 
 // 1. Store / Send a New Message
 const sendMessage = async (req, res) => {
@@ -35,11 +36,8 @@ const sendMessage = async (req, res) => {
     const onlineClients = req.app.get('onlineClients')
     const io = req.app.get('io')
 
-    const receiverSocketId = onlineClients.get(parseInt(receiverId,10))
-
-    if(receiverSocketId){
-      io.to(receiverSocketId).emit('new_message',newMessage)
-    }
+    new_message(onlineClients,io,receiverId,newMessage)
+    
     return sendResponse(res, {
       statusCode: 201,
       message: 'message stored successfully',
